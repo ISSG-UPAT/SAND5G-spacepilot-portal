@@ -1,0 +1,364 @@
+openapi: 3.1.0
+
+info:
+  title: SAND5G Vertical Dashboard API
+  version: 0.1.0
+  description: |
+    Generic API contract for SAND5G Vertical Dashboard deployments.
+    The bundled mock API returns synthetic demonstration data only.
+    A live vertical testbed may use any backend implementation that
+    preserves this contract.
+
+servers:
+  - url: /
+
+paths:
+  /api/health:
+    get:
+      summary: API health
+      responses:
+        "200":
+          description: API is available
+
+  /api/status:
+    get:
+      summary: Dashboard service status
+      responses:
+        "200":
+          description: Current service state
+
+  /api/pilot/overview:
+    get:
+      summary: 5G and security overview
+      responses:
+        "200":
+          description: Current platform overview
+
+  /api/validation:
+    get:
+      summary: Validation catalogue and runner state
+      responses:
+        "200":
+          description: Available scenarios and runner state
+
+  /api/validation/run:
+    post:
+      summary: Start a validation scenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - scenario_id
+              properties:
+                scenario_id:
+                  type: string
+                args:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Validation run started
+        "404":
+          description: Unknown scenario
+        "409":
+          description: Another run is active
+
+  /api/validation/runs/{run_id}:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    get:
+      summary: Get validation run state
+      responses:
+        "200":
+          description: Validation run state
+        "404":
+          description: Run not found
+
+  /api/validation/runs/{run_id}/events:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    get:
+      summary: Stream validation execution events
+      responses:
+        "200":
+          description: Server-Sent Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/validation/runs/{run_id}/stop:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    post:
+      summary: Stop validation run
+      responses:
+        "200":
+          description: Updated validation run
+        "404":
+          description: Run not found
+
+  /api/incidents:
+    get:
+      summary: Get threat reports
+      responses:
+        "200":
+          description: Current threat reports
+
+  /api/incidents/{incident_id}:
+    parameters:
+      - $ref: "#/components/parameters/IncidentId"
+    patch:
+      summary: Update a threat report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Incident updated
+
+  /api/incidents/{incident_id}/notes:
+    parameters:
+      - $ref: "#/components/parameters/IncidentId"
+    post:
+      summary: Add investigation note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+      responses:
+        "200":
+          description: Note added
+
+  /api/incidents/tasks/{task_id}:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+    patch:
+      summary: Update investigation task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - Waiting
+                    - InProgress
+                    - Completed
+                flag:
+                  type: boolean
+      responses:
+        "200":
+          description: Task updated
+
+  /api/vulnerability-assessment:
+    get:
+      summary: Get vulnerability-assessment state
+      responses:
+        "200":
+          description: Current assessment state
+
+  /api/vulnerability-assessment/check:
+    post:
+      summary: Check current assessment inventory
+      responses:
+        "200":
+          description: Updated assessment state
+
+  /api/vulnerability-assessment/revision:
+    post:
+      summary: Create a new assessment revision
+      responses:
+        "200":
+          description: New assessment revision
+
+  /api/vulnerability-assessment/submit:
+    post:
+      summary: Submit current assessment material
+      responses:
+        "200":
+          description: Delivery acknowledged
+        "409":
+          description: Assessment material unavailable
+
+components:
+  parameters:
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        type: string
+
+    IncidentId:
+      name: incident_id
+      in: path
+      required: true
+      schema:
+        type: string
+
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    IncidentUpdate:
+      type: object
+      required:
+        - action
+      properties:
+        action:
+          type: string
+          enum:
+            - flag
+            - close
+        flag:
+          type:
+            - boolean
+            - "null"
+        resolution_status:
+          type:
+            - string
+            - "null"
+        impact_status:
+          type:
+            - string
+            - "null"
+        summary:
+          type:
+            - string
+            - "null"
+
+    EvidenceStage:
+      type: object
+      required:
+        - id
+        - label
+        - status
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum:
+            - pass
+            - fail
+            - waiting
+            - unknown
+            - not-observable
+            - not-applicable
+        value: {}
+        detail:
+          type:
+            - string
+            - "null"
+
+    ValidationRun:
+      type: object
+      required:
+        - run_id
+        - scenario_id
+        - scenario_label
+        - scenario_type
+        - status
+        - evidence_stages
+      properties:
+        run_id:
+          type: string
+        scenario_id:
+          type: string
+        scenario_label:
+          type: string
+        scenario_type:
+          type: string
+        status:
+          type: string
+        started_at:
+          type: string
+        finished_at:
+          type:
+            - string
+            - "null"
+        exit_code:
+          type:
+            - integer
+            - "null"
+        evidence_stages:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceStage"
+        metrics:
+          type: array
+          items:
+            type: object
+            required:
+              - label
+              - value
+            properties:
+              label:
+                type: string
+              value: {}
+        summary:
+          type:
+            - string
+            - "null"
+
+    AssessmentState:
+      type: object
+      required:
+        - status
+        - inventory
+        - submission
+        - checked_at
+      properties:
+        status:
+          type: string
+        inventory:
+          type: object
+          required:
+            - artifact_exists
+            - component_count
+            - dependency_count
+            - material_hash
+          additionalProperties: true
+        assessment_control:
+          type: object
+          properties:
+            revision:
+              type:
+                - integer
+                - "null"
+        submission:
+          type: object
+          required:
+            - state
+            - submitted
+          additionalProperties: true
+        checked_at:
+          type: string
+        operation:
+          type: string
+        message:
+          type: string

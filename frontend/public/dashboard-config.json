@@ -1,0 +1,31 @@
+{
+  "title": "SAND5G Vertical Dashboard",
+  "subtitle": "Security Operations Dashboard",
+  "partnerName": "",
+  "logos": {
+    "sand5g": "",
+    "partner": ""
+  },
+  "colors": {
+    "primary": "#3E79CC",
+    "accent": "#F0A300",
+    "signal": "#FF1E1E",
+    "sage": "#CCD0B6",
+    "deep": "#240018",
+    "light": "#F3F3F3"
+  },
+  "capabilities": {
+    "pages": {
+      "overview": true,
+      "5g": true,
+      "validation": true,
+      "vulnerability": true,
+      "security": true,
+      "incidents": true,
+      "integrations": false
+    },
+    "features": {
+      "responseControl": false
+    }
+  }
+}

@@ -1,0 +1,31 @@
+services:
+  mock-api:
+    build:
+      context: ./mock-api
+    image: sand5g-vertical-dashboard-mock-api:dev
+    expose:
+      - "8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2).read()"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+
+  dashboard:
+    build:
+      context: ./frontend
+    image: sand5g-vertical-dashboard:dev
+    environment:
+      API_UPSTREAM: http://mock-api:8080
+    depends_on:
+      mock-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18083:8080"

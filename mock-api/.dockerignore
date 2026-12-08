@@ -1,0 +1,12 @@
+__pycache__
+*.py[cod]
+.git
+.gitignore
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.pem
+*.key
+*.crt
